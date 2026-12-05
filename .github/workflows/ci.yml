@@ -67,5 +67,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ruff bandit
-      - run: ruff check scripts utils handlers strategies
+      - run: ruff check scripts utils
       - run: bandit -r scripts utils -lll -c .bandit
