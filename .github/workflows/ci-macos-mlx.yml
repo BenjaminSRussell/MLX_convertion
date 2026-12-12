@@ -1,7 +1,7 @@
 name: CI macOS (MLX, optional)
 
-# Manual only: Apple-silicon runners are slow/expensive. Runs the same unit suite
-# plus an MLX smoke test with the real mlx package installed.
+# Manual only: Apple-silicon runners are slow/expensive. Runs an MLX smoke test with the
+# real mlx package installed (the Rust test-suite runs in ci.yml).
 on:
   workflow_dispatch:
     inputs:
@@ -20,9 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install deps
-        run: pip install pytest numpy scipy scikit-learn pyyaml mlx
-      - name: Pytest
-        run: PYTHONPATH=. pytest tests -q
+        run: pip install mlx
       - name: MLX quantize smoke
         if: ${{ inputs.run_quant_smoke }}
         run: |

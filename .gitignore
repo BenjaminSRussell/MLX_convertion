@@ -56,3 +56,6 @@ data/
 # Committed CI eval fixtures (#9)
 !tests/fixtures/datasets/
 !tests/fixtures/datasets/*.jsonl
+
+# Rust
+/target

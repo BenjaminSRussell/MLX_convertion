@@ -1,0 +1,284 @@
+{
+ "q8": {
+  "bits": 8,
+  "group_size": 64,
+  "quantized": [
+   "embeddings.word_embeddings.weight",
+   "lm_head.weight",
+   "layer.0.attention.query.weight",
+   "conv.kernel",
+   "const.weight",
+   "half.weight",
+   "double.weight",
+   "ties/\u00e9.alias"
+  ],
+  "kept": [
+   "layer.0.attention.query.bias",
+   "layer.0.output.LayerNorm.weight",
+   "position_embeddings.weight",
+   "ids.int",
+   "tiny.weight",
+   "optimizer.state.0.exp_avg",
+   "bn.num_batches_tracked"
+  ],
+  "min_cosine": 0.9999846816062927,
+  "max_relative_error": 0.005532380659133196
+ },
+ "q4": {
+  "bits": 4,
+  "group_size": 64,
+  "quantized": [
+   "embeddings.word_embeddings.weight",
+   "lm_head.weight",
+   "layer.0.attention.query.weight",
+   "conv.kernel",
+   "const.weight",
+   "half.weight",
+   "double.weight",
+   "ties/\u00e9.alias"
+  ],
+  "kept": [
+   "layer.0.attention.query.bias",
+   "layer.0.output.LayerNorm.weight",
+   "position_embeddings.weight",
+   "ids.int",
+   "tiny.weight",
+   "optimizer.state.0.exp_avg",
+   "bn.num_batches_tracked"
+  ],
+  "min_cosine": 0.9958282709121704,
+  "max_relative_error": 0.09168261289596558
+ },
+ "q4_g32": {},
+ "opt": {
+  "dropped": [
+   "bn.num_batches_tracked",
+   "optimizer.state.0.exp_avg"
+  ],
+  "tied": {
+   "lm_head.weight": "embeddings.word_embeddings.weight",
+   "ties/\u00e9.alias": "embeddings.word_embeddings.weight"
+  },
+  "fp16": false,
+  "tensors_in": 15,
+  "tensors_out": 11
+ },
+ "opt16": {
+  "dropped": [
+   "bn.num_batches_tracked",
+   "optimizer.state.0.exp_avg"
+  ],
+  "tied": {
+   "lm_head.weight": "embeddings.word_embeddings.weight",
+   "ties/\u00e9.alias": "embeddings.word_embeddings.weight"
+  },
+  "fp16": true,
+  "tensors_in": 15,
+  "tensors_out": 11
+ },
+ "dataset_cases": [
+  {
+   "rows": [
+    {
+     "a": 1,
+     "b": "x"
+    },
+    {
+     "a": 2,
+     "b": "y"
+    }
+   ],
+   "sha256": "35b8dbde137500db12f396ab99eb0d7dc94e0fd9f20ab97db0cded1ea0d335c1",
+   "canonical": "{\"a\": 1, \"b\": \"x\"}\n{\"a\": 2, \"b\": \"y\"}\n"
+  },
+  {
+   "rows": [
+    {
+     "i": 0
+    },
+    {
+     "i": 1
+    },
+    {
+     "i": 2
+    },
+    {
+     "i": 3
+    },
+    {
+     "i": 4
+    },
+    {
+     "i": 5
+    },
+    {
+     "i": 6
+    },
+    {
+     "i": 7
+    },
+    {
+     "i": 8
+    },
+    {
+     "i": 9
+    }
+   ],
+   "sha256": "6548c9a8da71bd3f9272c678209f522bd52fc1fdcf565dcee361283e615e5fbe",
+   "canonical": "{\"i\": 0}\n{\"i\": 1}\n{\"i\": 2}\n{\"i\": 3}\n{\"i\": 4}\n{\"i\": 5}\n{\"i\": 6}\n{\"i\": 7}\n{\"i\": 8}\n{\"i\": 9}\n"
+  },
+  {
+   "rows": [
+    {
+     "t": "caf\u00e9 \u2603 \ud83d\ude00",
+     "q": "it's \"quoted\"",
+     "n": null,
+     "ok": true,
+     "f": 0.1
+    }
+   ],
+   "sha256": "5acda97fe5eeb7875c9e593d9745b2bcb605656122b539f7db44aa5a11ce9807",
+   "canonical": "{\"f\": 0.1, \"n\": null, \"ok\": true, \"q\": \"it's \\\"quoted\\\"\", \"t\": \"caf\u00e9 \u2603 \ud83d\ude00\"}\n"
+  },
+  {
+   "rows": [
+    {
+     "f1": 1e-05,
+     "f2": 1e+16,
+     "f3": 1000000000000000.0,
+     "f4": 123456789.123,
+     "f5": 1.0,
+     "f6": -0.0,
+     "i": 12345678901234567890
+    }
+   ],
+   "sha256": "bd573a5e862f7442a16085e5c9a5005201ed617bef0fad852faeb50641391c41",
+   "canonical": "{\"f1\": 1e-05, \"f2\": 1e+16, \"f3\": 1000000000000000.0, \"f4\": 123456789.123, \"f5\": 1.0, \"f6\": -0.0, \"i\": 12345678901234567890}\n"
+  },
+  {
+   "rows": [
+    {
+     "nested": [
+      1,
+      "a",
+      null,
+      true,
+      2.5,
+      {
+       "k": "v'",
+       "z": []
+      }
+     ],
+     "d": {
+      "x": 1,
+      "y": "it's"
+     }
+    }
+   ],
+   "sha256": "f8640b0637241c8589476f62c6582c1508a3831af0e29569a05ed6300fbe8531",
+   "canonical": "{\"d\": \"{'x': 1, 'y': \\\"it's\\\"}\", \"nested\": \"[1, 'a', None, True, 2.5, {'k': \\\"v'\\\", 'z': []}]\"}\n"
+  },
+  {
+   "rows": [
+    {
+     "s": "line\nbreak\ttab \\ back",
+     "e": ""
+    }
+   ],
+   "sha256": "f9a87bfa5300f2788cf2350dab3acda10bb25455c085c6e564893b93297d6c07",
+   "canonical": "{\"e\": \"\", \"s\": \"line\\nbreak\\ttab \\\\ back\"}\n"
+  },
+  {
+   "rows": [
+    {
+     "zz": 1,
+     "aa": 2,
+     "Mm": 3,
+     "\u00e9": 4
+    }
+   ],
+   "sha256": "b8650f40bf6463df075b17ee07307030bdddd7cf36fed33b4266908046f66925",
+   "canonical": "{\"Mm\": 3, \"aa\": 2, \"zz\": 1, \"\u00e9\": 4}\n"
+  },
+  {
+   "rows": [],
+   "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+   "canonical": "\n"
+  }
+ ],
+ "float_repr": [
+  [
+   0.1,
+   "0.1"
+  ],
+  [
+   1e-05,
+   "1e-05"
+  ],
+  [
+   1e+16,
+   "1e+16"
+  ],
+  [
+   1000000000000000.0,
+   "1000000000000000.0"
+  ],
+  [
+   123456789.123,
+   "123456789.123"
+  ],
+  [
+   5e-324,
+   "5e-324"
+  ],
+  [
+   1.7976931348623157e+308,
+   "1.7976931348623157e+308"
+  ],
+  [
+   100.0,
+   "100.0"
+  ],
+  [
+   1.5e-07,
+   "1.5e-07"
+  ],
+  [
+   0.0001,
+   "0.0001"
+  ],
+  [
+   1.234e-05,
+   "1.234e-05"
+  ],
+  [
+   1.152921504606847e+18,
+   "1.152921504606847e+18"
+  ],
+  [
+   0.3333333333333333,
+   "0.3333333333333333"
+  ],
+  [
+   0.30000000000000004,
+   "0.30000000000000004"
+  ],
+  [
+   1.2345678901234568e+16,
+   "1.2345678901234568e+16"
+  ],
+  [
+   9007199254740992.0,
+   "9007199254740992.0"
+  ],
+  [
+   1e+22,
+   "1e+22"
+  ],
+  [
+   1e+23,
+   "1e+23"
+  ]
+ ],
+ "slug": "typeform__distilbert-base-uncased-mnli"
+}

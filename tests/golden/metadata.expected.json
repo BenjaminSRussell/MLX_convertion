@@ -1,0 +1,31 @@
+{
+  "bits": 8,
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "files": [
+    {
+      "bytes": 15,
+      "path": "config.json",
+      "sha256": "f16795c5d9dc0ae9aca78313994db324968b2e7e9c62983fb912555d25063691"
+    },
+    {
+      "bytes": 10,
+      "path": "sub/tok\u00e9.txt",
+      "sha256": "81f460d13d859a4c6696d9392cbc710370f3e7039aa3fc70c21f6c0b3111dd73"
+    },
+    {
+      "bytes": 768,
+      "path": "weights.bin",
+      "sha256": "f3a25aa93aa2fbba28d79260535bbd6a5eb0fc1c24a8b0f04e12b484c1dfe363"
+    }
+  ],
+  "git_sha": "abc1234",
+  "metrics": {
+    "min_cosine": 0.9999,
+    "n": 3,
+    "tiny": 1e-05
+  },
+  "model_id": "typeform/distilbert-base-uncased-mnli",
+  "run_id": 7,
+  "schema_version": 1,
+  "strategy": "encoder"
+}
