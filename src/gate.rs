@@ -241,7 +241,15 @@ pub fn verify_layers(
             .to_f32()?;
         let n = o.len().max(1) as f64;
         let err = |a: &f32, b: &f32| (*a as f64 - *b as f64).abs();
-        let max_err = o.iter().zip(&r).map(|(a, b)| err(a, b)).fold(0.0, f64::max);
+        // np.max propagates NaN (f64::max would skip it and let a NaN layer pass)
+        let nan_max = |m: f64, x: f64| {
+            if m.is_nan() || x.is_nan() {
+                f64::NAN
+            } else {
+                m.max(x)
+            }
+        };
+        let max_err = o.iter().zip(&r).map(|(a, b)| err(a, b)).fold(0.0, nan_max);
         let mse = o
             .iter()
             .zip(&r)
@@ -249,8 +257,16 @@ pub fn verify_layers(
             .sum::<f64>()
             / n;
         let mae = o.iter().zip(&r).map(|(a, b)| err(a, b)).sum::<f64>() / n;
-        let range = o.iter().map(|a| (*a as f64).abs()).fold(0.0, f64::max);
-        let rel = if range > 0.0 { max_err / range } else { 0.0 };
+        let range = o.iter().map(|a| (*a as f64).abs()).fold(0.0, nan_max);
+        // A NaN in the original made Python's `range > 0` False and `rel` 0.0 (a vacuous pass);
+        // fail it instead: a quality gate must not pass a tensor it cannot measure.
+        let rel = if range.is_nan() {
+            f64::NAN
+        } else if range > 0.0 {
+            max_err / range
+        } else {
+            0.0
+        };
         out.push(
             json!({"layer": name, "passed": rel <= threshold, "mse": mse, "mae": mae,
                         "max_error": max_err, "relative_error": rel, "threshold": threshold}),
