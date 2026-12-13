@@ -1371,3 +1371,60 @@ fn layer_gate_fails_on_nan_or_inf_weights() {
         assert_eq!(passed(&o, &q), json!(false), "original {bad_val}");
     }
 }
+
+/// Review L1: `zip` truncated to the shorter tensor, so a restored tensor with fewer elements
+/// than the original was compared on a prefix only (numpy raises on the shape mismatch).
+#[test]
+fn layer_gate_rejects_element_count_mismatch() {
+    let big: Weights = vec![("a.weight".into(), lcg_matrix(&[8, 8], 1))];
+    let small: Weights = vec![("a.weight".into(), lcg_matrix(&[4, 8], 1))];
+    let (q_small, _) = quantize_weights(&small, 8, 8).unwrap();
+    let (q_big, _) = quantize_weights(&big, 8, 8).unwrap();
+    assert!(
+        verify_layers(&big, &q_small, 8, 0.05).is_err(),
+        "fewer restored elements"
+    );
+    assert!(
+        verify_layers(&small, &q_big, 8, 0.05).is_err(),
+        "more restored elements"
+    );
+    assert!(verify_layers(&big, &q_big, 8, 0.05).is_ok());
+}
+
+/// Review L2: malformed `.npy` headers (corrupt local files) must be errors, not panics or
+/// silently wrapped sizes.
+#[test]
+fn malformed_npy_headers_are_errors_not_panics() {
+    fn npy(header: &str, body: &[u8]) -> Vec<u8> {
+        let mut out = b"\x93NUMPY\x01\x00".to_vec();
+        out.extend_from_slice(&(header.len() as u16).to_le_bytes());
+        out.extend_from_slice(header.as_bytes());
+        out.extend_from_slice(body);
+        out
+    }
+    let cases = [
+        // empty descr value (field at end of header): `f[1..]` on ""
+        "{'fortran_order': False, 'shape': (2,), 'descr':",
+        // descr starting with a multibyte char
+        "{'descr': \u{e9}<f4\u{e9}, 'fortran_order': False, 'shape': (2,), }",
+        // shape starting with ')': `f[1..0]`
+        "{'descr': '<f4', 'fortran_order': False, 'shape': ), }",
+        // product of dims overflows usize
+        "{'descr': '<f4', 'fortran_order': False, 'shape': (4611686018427387904, 4), }",
+        // product fits but n * itemsize overflows
+        "{'descr': '<f4', 'fortran_order': False, 'shape': (4611686018427387904,), }",
+        // <U width * 4 overflows
+        "{'descr': '<U4611686018427387904', 'fortran_order': False, 'shape': (), }",
+    ];
+    let bad: Vec<String> = cases
+        .iter()
+        .filter_map(
+            |h| match std::panic::catch_unwind(|| mlxconv::npy::parse_npy(&npy(h, &[]))) {
+                Ok(Err(_)) => None,
+                Ok(Ok(_)) => Some(format!("accepted {h:?}")),
+                Err(_) => Some(format!("panicked {h:?}")),
+            },
+        )
+        .collect();
+    assert!(bad.is_empty(), "{bad:#?}");
+}
