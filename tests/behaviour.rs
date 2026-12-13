@@ -10,8 +10,8 @@ use mlxconv::dataset_lock::{
     DatasetChecksumError,
 };
 use mlxconv::gate::{
-    ks_2samp, macro_prf, pearson, spearman, verify_parity, verify_task, Enforcer, GateInputs,
-    PerfVerifier,
+    ks_2samp, macro_prf, pearson, spearman, verify_layers, verify_parity, verify_task, Enforcer,
+    GateInputs, PerfVerifier,
 };
 use mlxconv::npy::{get, read_npz, write_npz, Array, Data, Weights};
 use mlxconv::optimize::{digest, optimize_weights, restore_ties, TIED_KEY};
@@ -1335,4 +1335,39 @@ fn iso_timestamps_match_python_isoformat() {
         now.starts_with("20") && now.ends_with("+00:00") && now.len() == 25,
         "{now}"
     );
+}
+
+/// numpy's `np.max` propagates NaN, so the original layer verifier failed a layer whose
+/// dequantized weights held NaN (and `inf`, via an `inf`/NaN relative error). `f64::max`
+/// silently skips NaN, which let such a layer pass.
+#[test]
+fn layer_gate_fails_on_nan_or_inf_weights() {
+    let w: Weights = vec![("a.weight".into(), lcg_matrix(&[8, 8], 1))];
+    let (q, _) = quantize_weights(&w, 8, 8).unwrap();
+    let passed =
+        |o: &Weights, q: &Weights| verify_layers(o, q, 8, 0.05).unwrap()[0]["passed"].clone();
+    assert_eq!(passed(&w, &q), json!(true));
+    for bad_scale in [f32::NAN, f32::INFINITY] {
+        // a corrupt scale for the first group: restored weights become NaN / inf
+        let mut bad = q.clone();
+        for (k, a) in bad.iter_mut() {
+            if k.ends_with("__scales") {
+                let mut v = a.to_f32().unwrap();
+                v[0] = bad_scale;
+                *a = Array {
+                    shape: a.shape.clone(),
+                    data: Data::F16(v.into_iter().map(f16::from_f32).collect()),
+                };
+            }
+        }
+        assert_eq!(passed(&w, &bad), json!(false), "scale {bad_scale}");
+    }
+    // NaN / inf in the original weights fails the layer too
+    for bad_val in [f32::NAN, f32::INFINITY] {
+        let mut o = w.clone();
+        let mut v = o[0].1.to_f32().unwrap();
+        v[3] = bad_val;
+        o[0].1 = Array::f32(&[8, 8], v);
+        assert_eq!(passed(&o, &q), json!(false), "original {bad_val}");
+    }
 }
