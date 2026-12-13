@@ -180,17 +180,22 @@ pub fn parse_npy(buf: &[u8]) -> Result<Array> {
     let body = &buf[hstart + hlen..];
     let descr = {
         let f = field(header, "descr")?;
-        let q = f.chars().next().unwrap_or(' ');
-        let end = f[1..].find(q).ok_or_else(|| anyhow!("bad descr"))?;
-        f[1..1 + end].to_string()
+        let q = f.chars().next().ok_or_else(|| anyhow!("bad descr"))?;
+        if q != '\'' && q != '"' {
+            bail!("bad descr");
+        }
+        let rest = &f[q.len_utf8()..];
+        let end = rest.find(q).ok_or_else(|| anyhow!("bad descr"))?;
+        rest[..end].to_string()
     };
     if !field(header, "fortran_order")?.starts_with("False") {
         bail!("fortran-ordered arrays are not supported");
     }
     let shape: Vec<usize> = {
         let f = field(header, "shape")?;
-        let end = f.find(')').ok_or_else(|| anyhow!("bad shape"))?;
-        f[1..end]
+        let inner = f.strip_prefix('(').ok_or_else(|| anyhow!("bad shape"))?;
+        let end = inner.find(')').ok_or_else(|| anyhow!("bad shape"))?;
+        inner[..end]
             .split(',')
             .map(str::trim)
             .filter(|s| !s.is_empty())
@@ -200,10 +205,16 @@ pub fn parse_npy(buf: &[u8]) -> Result<Array> {
             })
             .collect::<Result<_>>()?
     };
-    let n: usize = shape.iter().product();
+    let n: usize = shape
+        .iter()
+        .try_fold(1usize, |acc, &d| acc.checked_mul(d))
+        .ok_or_else(|| anyhow!("npy shape {shape:?} is too large"))?;
     let need = |sz: usize| -> Result<()> {
-        if body.len() < n * sz {
-            bail!("npy body too short: {} < {}", body.len(), n * sz);
+        let bytes = n
+            .checked_mul(sz)
+            .ok_or_else(|| anyhow!("npy shape {shape:?} is too large"))?;
+        if body.len() < bytes {
+            bail!("npy body too short: {} < {}", body.len(), bytes);
         }
         Ok(())
     };
@@ -232,10 +243,7 @@ pub fn parse_npy(buf: &[u8]) -> Result<Array> {
                     .collect(),
             )
         }
-        "|u1" | "<u1" => {
-            need(1)?;
-            Data::U8(body[..n].to_vec())
-        }
+        "|u1" | "<u1" => Data::U8(body[..n].to_vec()),
         "<i8" => {
             need(8)?;
             Data::I64(
@@ -246,7 +254,7 @@ pub fn parse_npy(buf: &[u8]) -> Result<Array> {
         }
         d if d.starts_with("<U") && shape.is_empty() => {
             let chars: usize = d[2..].parse().context("bad <U width")?;
-            if body.len() < chars * 4 {
+            if chars.checked_mul(4).is_none_or(|bytes| body.len() < bytes) {
                 bail!("npy string body too short");
             }
             let s: String = (0..chars)

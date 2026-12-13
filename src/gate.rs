@@ -239,6 +239,14 @@ pub fn verify_layers(
         let r = get(&restored, name)
             .ok_or_else(|| anyhow!("no restored {name}"))?
             .to_f32()?;
+        // numpy raises on the shape mismatch; zip would compare only a prefix.
+        if o.len() != r.len() {
+            bail!(
+                "layer {name}: restored has {} elements, original has {}",
+                r.len(),
+                o.len()
+            );
+        }
         let n = o.len().max(1) as f64;
         let err = |a: &f32, b: &f32| (*a as f64 - *b as f64).abs();
         // np.max propagates NaN (f64::max would skip it and let a NaN layer pass)
